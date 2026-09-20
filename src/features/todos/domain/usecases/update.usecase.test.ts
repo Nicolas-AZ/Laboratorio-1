@@ -1,42 +1,70 @@
+import { describe, test, expect, beforeEach, jest } from '@jest/globals';
 import { UpdateTodoDto } from '../dtos';
 import { TodoEntity } from '../entities';
 import { TodoRepository } from '../repositories/respository';
 import { UpdateTodo, UpdateTodoUseCase } from './update.usecase';
 
 describe('tests in update.usecase.ts', () => {
-	let repository: jest.Mocked<TodoRepository>;
-	let updateTodoUseCase: UpdateTodoUseCase;
+  let repository: jest.Mocked<TodoRepository>;
+  let updateTodoUseCase: UpdateTodoUseCase;
 
-	beforeEach(() => {
-		repository = {
-			create: jest.fn(),
-			getAll: jest.fn(),
-			getById: jest.fn(),
-			update: jest.fn(),
-			delete: jest.fn()
-		} as jest.Mocked<TodoRepository>;
+  beforeEach(() => {
+    repository = {
+      create: jest.fn(),
+      getAll: jest.fn(),
+      getById: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn()
+    } as jest.Mocked<TodoRepository>;
 
-		updateTodoUseCase = new UpdateTodo(repository);
-	});
+    updateTodoUseCase = new UpdateTodo(repository);
+  });
 
-	test('should update a todo item successfully', async () => {
-		const updateData = UpdateTodoDto.create({ id: 1, text: 'Test Todo updated' });
-		const updatedTodo: TodoEntity = { id: 1, text: 'Test Todo updated', isCompleted: false };
+  test('should update a todo item successfully', async () => {
+    const updateData = UpdateTodoDto.create({
+      id: 1,
+      text: 'Test Todo updated'
+    });
 
-		repository.update.mockResolvedValue(updatedTodo);
+    const currentTodo: TodoEntity = {
+      id: 1,
+      text: 'Test Todo',
+      isCompleted: false
+    };
 
-		const result = await updateTodoUseCase.execute(updateData);
+    const updatedTodo: TodoEntity = {
+      id: 1,
+      text: 'Test Todo updated',
+      isCompleted: false
+    };
 
-		expect(repository.update).toHaveBeenCalledWith(updateData);
-		expect(result).toEqual(updatedTodo);
-	});
+    repository.getById.mockResolvedValue(currentTodo);
+    repository.update.mockResolvedValue(updatedTodo);
 
-	test('should throw an error if repository.update fails', async () => {
-		const updateData = UpdateTodoDto.create({ id: 1, text: 'Test Todo updated' });
-		const error = new Error('Repository update failed');
+    const result = await updateTodoUseCase.execute(updateData);
 
-		repository.update.mockRejectedValue(error);
+    expect(repository.update).toHaveBeenCalledWith(updateData);
+    expect(result).toEqual(updatedTodo);
+  });
 
-		await expect(updateTodoUseCase.execute(updateData)).rejects.toThrow(error);
-	});
+  test('should throw an error if repository.update fails', async () => {
+    const updateData = UpdateTodoDto.create({
+      id: 1,
+      text: 'Test Todo updated'
+    });
+
+    const error = new Error('Repository update failed');
+
+    repository.getById.mockResolvedValue({
+      id: 1,
+      text: 'Test Todo',
+      isCompleted: false
+    });
+
+    repository.update.mockRejectedValue(error);
+
+    await expect(
+      updateTodoUseCase.execute(updateData)
+    ).rejects.toThrow(error);
+  });
 });

@@ -5,6 +5,8 @@ import { type NextFunction, type Request, type Response } from 'express';
 import { type SuccessResponse, HttpCode, ONE, TEN } from '../../../core';
 import { PaginationDto, type PaginationResponseEntity } from '../../shared';
 
+import { TodoCompletionLogger } from '../domain/observers';
+
 import {
 	CreateTodo,
 	DeleteTodo,
@@ -81,7 +83,9 @@ export class TodoController {
 		const { id } = req.params;
 		const { text, isCompleted } = req.body;
 		const updateDto = UpdateTodoDto.create({ id: Number(id), text, isCompleted });
-		new UpdateTodo(this.repository)
+		new UpdateTodo(this.repository, [
+  new TodoCompletionLogger()
+])
 			.execute(updateDto)
 			.then((result) => res.json({ data: result }))
 			.catch(next);
