@@ -1,7 +1,7 @@
 // src\features\todos\presentation\controller.ts
 
 import { type NextFunction, type Request, type Response } from 'express';
-
+import { TaskCompletedObserver } from '../observers/TaskCompletedObserver';	
 import { type SuccessResponse, HttpCode, ONE, TEN } from '../../../core';
 import { PaginationDto, type PaginationResponseEntity } from '../../shared';
 
@@ -17,6 +17,7 @@ import {
 	type TodoEntity,
 	type TodoRepository
 } from '../domain';
+
 
 interface Params {
 	id: string;
@@ -34,6 +35,8 @@ interface RequestQuery {
 
 export class TodoController {
 	//* Dependency injection
+	private readonly observer = new TaskCompletedObserver();
+
 	constructor(private readonly repository: TodoRepository) {}
 
 	public getAll = (
@@ -74,18 +77,30 @@ export class TodoController {
 	};
 
 	public update = (
-		req: Request<Params, unknown, RequestBody>,
-		res: Response<SuccessResponse<TodoEntity>>,
-		next: NextFunction
-	): void => {
-		const { id } = req.params;
-		const { text, isCompleted } = req.body;
-		const updateDto = UpdateTodoDto.create({ id: Number(id), text, isCompleted });
-		new UpdateTodo(this.repository)
-			.execute(updateDto)
-			.then((result) => res.json({ data: result }))
-			.catch(next);
-	};
+	req: Request<Params, unknown, RequestBody>,
+	res: Response<SuccessResponse<TodoEntity>>,
+	next: NextFunction
+): void => {
+	const { id } = req.params;
+	const { text, isCompleted } = req.body;
+
+	const updateDto = UpdateTodoDto.create({
+		id: Number(id),
+		text,
+		isCompleted
+	});
+
+	new UpdateTodo(this.repository)
+		.execute(updateDto)
+		.then((result) => {
+			if (result.isCompleted) {
+				this.observer.onTaskCompleted(result);
+			}
+
+			res.json({ data: result });
+		})
+		.catch(next);
+};
 
 	public delete = (req: Request<Params>, res: Response<SuccessResponse<TodoEntity>>, next: NextFunction): void => {
 		const { id } = req.params;
