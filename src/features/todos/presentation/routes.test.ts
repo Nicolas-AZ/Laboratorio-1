@@ -179,6 +179,61 @@ describe('tests in routes', () => {
 			});
 	});
 
+	test('should return only completed TODOs /todos?completed=true', async () => {
+		await request(testServer.app)
+			.get(`${url}?completed=true`)
+			.expect(HttpCode.OK)
+			.expect('Content-Type', /json/)
+			.then(({ body }: { body: SuccessResponse<PaginationResponseEntity<TodoEntity[]>> }) => {
+				expect(body.data?.results).toEqual([{ id: 1, isCompleted: true, text: 'First TODO...' }]);
+				expect(body.data?.total).toBe(1);
+				expect(body.data?.totalPages).toBe(1);
+			});
+	});
+
+	test('should return only pending TODOs /todos?completed=false', async () => {
+		await request(testServer.app)
+			.get(`${url}?completed=false`)
+			.expect(HttpCode.OK)
+			.expect('Content-Type', /json/)
+			.then(({ body }: { body: SuccessResponse<PaginationResponseEntity<TodoEntity[]>> }) => {
+				expect(body.data?.results).toEqual([
+					{ id: 2, isCompleted: false, text: 'Second TODO...' },
+					{ id: 3, isCompleted: false, text: 'New TODO...' }
+				]);
+				expect(body.data?.total).toBe(2);
+			});
+	});
+
+	test('should combine filter and pagination /todos?completed=false&page=2&limit=1', async () => {
+		await request(testServer.app)
+			.get(`${url}?completed=false&page=2&limit=1`)
+			.expect(HttpCode.OK)
+			.then(({ body }: { body: SuccessResponse<PaginationResponseEntity<TodoEntity[]>> }) => {
+				expect(body.data).toEqual({
+					results: [{ id: 3, isCompleted: false, text: 'New TODO...' }],
+					currentPage: 2,
+					nextPage: null,
+					prevPage: 1,
+					total: 2,
+					totalPages: 2
+				});
+			});
+	});
+
+	test('should return 400 BAD_REQUEST when /todos?completed=abc', async () => {
+		await request(testServer.app)
+			.get(`${url}?completed=abc`)
+			.expect(HttpCode.BAD_REQUEST)
+			.expect('Content-Type', /json/)
+			.then(({ body }: { body: ErrorResponse }) => {
+				expect(body.message).toEqual('Error validating todos filter');
+				expect(body.validationErrors).toEqual([
+					{ fields: ['completed'], constraint: 'completed must be a valid value (true or false)' }
+				]);
+			});
+	});
+
 	test('should delete a TODO /todos/1', async () => {
 		const expectedResponse = {
 			data: {

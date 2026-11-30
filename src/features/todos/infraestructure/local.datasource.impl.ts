@@ -7,7 +7,9 @@ import {
 	type CreateTodoDto,
 	type GetTodoByIdDto,
 	type UpdateTodoDto,
-	type TodoDatasource
+	type TodoDatasource,
+	type TodoFilterStrategy,
+	AllTodosFilterStrategy
 } from '../domain';
 
 const TODOS_MOCK = [
@@ -24,18 +26,22 @@ const TODOS_MOCK = [
 ];
 
 export class TodoDatasourceImpl implements TodoDatasource {
-	public async getAll(pagination: PaginationDto): Promise<PaginationResponseEntity<TodoEntity[]>> {
+	public async getAll(
+		pagination: PaginationDto,
+		filter: TodoFilterStrategy = new AllTodosFilterStrategy()
+	): Promise<PaginationResponseEntity<TodoEntity[]>> {
 		const { page, limit } = pagination;
 
-		const todos = TODOS_MOCK;
-		const total = TODOS_MOCK.length;
+		// The filter is applied before paginating so that total/totalPages are consistent
+		const todos = filter.apply(TODOS_MOCK.map((todo) => TodoEntity.fromJson(todo)));
+		const total = todos.length;
 
 		const totalPages = Math.ceil(total / limit);
 		const nextPage = page < totalPages ? page + ONE : null;
 		const prevPage = page > ONE ? page - ONE : null;
 
 		return {
-			results: todos.slice((page - ONE) * limit, page * limit).map((todo) => TodoEntity.fromJson(todo)),
+			results: todos.slice((page - ONE) * limit, page * limit),
 			currentPage: page,
 			nextPage,
 			prevPage,

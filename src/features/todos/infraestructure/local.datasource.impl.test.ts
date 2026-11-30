@@ -1,6 +1,13 @@
 import { AppError } from '../../../core';
 import { PaginationDto } from '../../shared';
-import { CreateTodoDto, GetTodoByIdDto, TodoEntity, UpdateTodoDto } from '../domain';
+import {
+	CompletedTodosFilterStrategy,
+	CreateTodoDto,
+	GetTodoByIdDto,
+	PendingTodosFilterStrategy,
+	TodoEntity,
+	UpdateTodoDto
+} from '../domain';
 import { TodoDatasourceImpl } from './local.datasource.impl';
 
 describe('tests in local.datasource.impl.ts', () => {
@@ -54,6 +61,21 @@ describe('tests in local.datasource.impl.ts', () => {
 
 		const result = await todoDatasource.update(data);
 		expect(result).toEqual(updatedTodo);
+	});
+
+	test('should filter completed TODOs before paginating', async () => {
+		await todoDatasource.update(UpdateTodoDto.create({ id: 2, isCompleted: true }));
+		const paginationDto = PaginationDto.create({ page: 1, limit: 10 });
+
+		const completed = await todoDatasource.getAll(paginationDto, new CompletedTodosFilterStrategy());
+		expect(completed.results.every((todo) => todo.isCompleted)).toBe(true);
+		expect(completed.results.map((todo) => todo.id)).toEqual([2]);
+		expect(completed.total).toBe(1);
+		expect(completed.totalPages).toBe(1);
+
+		const pending = await todoDatasource.getAll(paginationDto, new PendingTodosFilterStrategy());
+		expect(pending.results.every((todo) => !todo.isCompleted)).toBe(true);
+		expect(pending.total).toBe(pending.results.length);
 	});
 
 	test('should delete a TODO', async () => {

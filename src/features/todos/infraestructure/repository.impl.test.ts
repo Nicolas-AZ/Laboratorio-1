@@ -1,5 +1,5 @@
 import { PaginationDto } from '../../shared';
-import { CreateTodoDto, GetTodoByIdDto, UpdateTodoDto } from '../domain';
+import { CompletedTodosFilterStrategy, CreateTodoDto, GetTodoByIdDto, UpdateTodoDto } from '../domain';
 import { TodoDatasource } from '../domain/datasources/datasource';
 import { TodoRepositoryImpl } from './repository.impl';
 
@@ -24,6 +24,13 @@ describe('tests in repository.impl.ts', () => {
 		const paginationDto = PaginationDto.create({ page: 1, limit: 10 });
 		await repository.getAll(paginationDto);
 		expect(datasource.getAll).toHaveBeenCalledWith(paginationDto);
+	});
+
+	test('getAll should forward the filter strategy to datasource.getAll', async () => {
+		const paginationDto = PaginationDto.create({ page: 1, limit: 10 });
+		const filter = new CompletedTodosFilterStrategy();
+		await repository.getAll(paginationDto, filter);
+		expect(datasource.getAll).toHaveBeenCalledWith(paginationDto, filter);
 	});
 
 	test('getById should call datasource.getById with right arguments', async () => {

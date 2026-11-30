@@ -1,6 +1,7 @@
 import { PaginationDto } from '../../../shared';
 import { TodoEntity } from '../entities';
 import { TodoRepository } from '../repositories/respository';
+import { PendingTodosFilterStrategy } from '../strategies';
 import { GetTodos, GetTodosUseCase } from './getAll.usecase';
 
 describe('tests in getAll.usecase.ts', () => {
@@ -37,6 +38,15 @@ describe('tests in getAll.usecase.ts', () => {
 
 		expect(repository.getAll).toHaveBeenCalledWith(paginationDto);
 		expect(result).toBe(paginationResult);
+	});
+
+	test('should forward the filter strategy to repository.getAll', async () => {
+		const paginationDto = PaginationDto.create({ page: 1, limit: 10 });
+		const filter = new PendingTodosFilterStrategy();
+
+		await getTodosUseCase.execute(paginationDto, filter);
+
+		expect(repository.getAll).toHaveBeenCalledWith(paginationDto, filter);
 	});
 
 	test('should throw an error if repository.getAll fails', async () => {

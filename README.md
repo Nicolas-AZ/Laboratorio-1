@@ -157,12 +157,22 @@ Retrieves a paginated list of todos.
 
 - `page` (number, optional): The page number to retrieve. Defaults to `1`.
 - `limit` (number, optional): The number of items per page. Defaults to `10`.
+- `completed` (boolean, optional): Filters todos by status. `true` returns only completed todos, `false` returns only pending todos. If omitted, all todos are returned. The filter is applied **before** pagination, so `total` and `totalPages` refer to the filtered list.
+
+**Examples**
+
+```bash
+curl "http://localhost:3000/api/v1/todos?completed=true"
+curl "http://localhost:3000/api/v1/todos?completed=false&page=1&limit=5"
+```
+
+> Filtering is implemented with the **Strategy pattern** (`src/features/todos/domain/strategies`). Each filter (`AllTodosFilterStrategy`, `CompletedTodosFilterStrategy`, `PendingTodosFilterStrategy`) implements `TodoFilterStrategy`, and `TodoFilterStrategyFactory` selects the right one from the validated `FilterTodosDto`. To add a new filter, create a new strategy class; the datasource does not change.
 
 > Ensure that the values for `page` and `limit` are valid positive integers to avoid errors.
 
 **Response Codes**
 
-- `400 Bad Request`: Returned if query parameters are invalid.
+- `400 Bad Request`: Returned if query parameters are invalid (for example `completed=abc`).
 - `200 OK`: Returned if the request is successful.
 
 **Response**
@@ -350,6 +360,7 @@ node-template-server/
 │   │   │   │   ├── dtos/
 │   │   │   │   ├── entities/
 │   │   │   │   ├── repositories/
+│   │   │   │   ├── strategies/
 │   │   │   │   └── usecases/
 │   │   │   │
 │   │   │   ├── infrastructure/

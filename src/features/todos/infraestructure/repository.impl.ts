@@ -8,7 +8,8 @@ import {
 	type GetTodoByIdDto,
 	type UpdateTodoDto,
 	type CreateTodoDto,
-	type TodoRepository
+	type TodoRepository,
+	type TodoFilterStrategy
 } from '../domain';
 
 export class TodoRepositoryImpl implements TodoRepository {
@@ -18,8 +19,12 @@ export class TodoRepositoryImpl implements TodoRepository {
 		return await this.datasource.create(createDto);
 	}
 
-	async getAll(pagination: PaginationDto): Promise<PaginationResponseEntity<TodoEntity[]>> {
-		return await this.datasource.getAll(pagination);
+	async getAll(
+		pagination: PaginationDto,
+		filter?: TodoFilterStrategy
+	): Promise<PaginationResponseEntity<TodoEntity[]>> {
+		if (!filter) return await this.datasource.getAll(pagination);
+		return await this.datasource.getAll(pagination, filter);
 	}
 
 	async getById(getByIdDto: GetTodoByIdDto): Promise<TodoEntity> {
