@@ -161,6 +161,7 @@ describe('tests in routes', () => {
 	});
 
 	test('should update a TODO /todos/1', async () => {
+		const logSpy = jest.spyOn(console, 'log').mockImplementation();
 		const expectedResponse = {
 			data: {
 				id: 1,
@@ -177,6 +178,10 @@ describe('tests in routes', () => {
 			.then(({ body }: { body: SuccessResponse<TodoEntity> }) => {
 				expect(body).toEqual(expectedResponse);
 			});
+
+		expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('[TODO_COMPLETED_LOG] Todo #1'));
+		expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('[NOTIFICATION] Simulated alert sent:'));
+		logSpy.mockRestore();
 	});
 
 	test('should delete a TODO /todos/1', async () => {

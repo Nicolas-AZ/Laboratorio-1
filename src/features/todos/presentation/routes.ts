@@ -2,7 +2,13 @@
 
 import { Router } from 'express';
 
-import { TodoDatasourceImpl, TodoRepositoryImpl } from '../infraestructure';
+import {
+	TodoCompletedLoggerObserver,
+	TodoCompletedNotificationObserver,
+	TodoDatasourceImpl,
+	TodoRepositoryImpl
+} from '../infraestructure';
+import { TodoEventPublisher } from '../domain';
 import { TodoController } from './controller';
 import { AuthDatasourceImpl, AuthMiddleware, AuthRepositoryImpl } from '../../auth';
 
@@ -13,7 +19,11 @@ export class TodoRoutes {
 		//* This datasource can be change
 		const datasource = new TodoDatasourceImpl();
 		const repository = new TodoRepositoryImpl(datasource);
-		const controller = new TodoController(repository);
+		const eventPublisher = new TodoEventPublisher([
+			new TodoCompletedLoggerObserver(),
+			new TodoCompletedNotificationObserver()
+		]);
+		const controller = new TodoController(repository, eventPublisher);
 
 		// * Authentication middleware
 		const authDatasource = new AuthDatasourceImpl();

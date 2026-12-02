@@ -1,5 +1,6 @@
 import { UpdateTodoDto } from '../dtos';
 import { TodoEntity } from '../entities';
+import { type TodoSubject } from '../observers';
 import { TodoRepository } from '../repositories/respository';
 import { UpdateTodo, UpdateTodoUseCase } from './update.usecase';
 
@@ -38,5 +39,62 @@ describe('tests in update.usecase.ts', () => {
 		repository.update.mockRejectedValue(error);
 
 		await expect(updateTodoUseCase.execute(updateData)).rejects.toThrow(error);
+	});
+
+	test('should notify observers when a pending todo is marked as completed', async () => {
+		const eventPublisher: jest.Mocked<TodoSubject> = {
+			subscribe: jest.fn(),
+			unsubscribe: jest.fn(),
+			notifyCompleted: jest.fn().mockResolvedValue(undefined)
+		};
+		const useCaseWithObserver = new UpdateTodo(repository, eventPublisher);
+		const updateData = UpdateTodoDto.create({ id: 1, isCompleted: true });
+		const previousTodo = new TodoEntity(1, 'Pending Todo', false);
+		const updatedTodo = new TodoEntity(1, 'Pending Todo', true);
+
+		repository.getById.mockResolvedValue(previousTodo);
+		repository.update.mockResolvedValue(updatedTodo);
+
+		const result = await useCaseWithObserver.execute(updateData);
+
+		expect(result).toEqual(updatedTodo);
+		expect(eventPublisher.notifyCompleted).toHaveBeenCalledTimes(1);
+		expect(eventPublisher.notifyCompleted).toHaveBeenCalledWith(updatedTodo);
+	});
+
+	test('should NOT notify observers if the todo was already completed', async () => {
+		const eventPublisher: jest.Mocked<TodoSubject> = {
+			subscribe: jest.fn(),
+			unsubscribe: jest.fn(),
+			notifyCompleted: jest.fn().mockResolvedValue(undefined)
+		};
+		const useCaseWithObserver = new UpdateTodo(repository, eventPublisher);
+		const updateData = UpdateTodoDto.create({ id: 1, isCompleted: true });
+		const alreadyCompletedTodo = new TodoEntity(1, 'Done Todo', true);
+
+		repository.getById.mockResolvedValue(alreadyCompletedTodo);
+		repository.update.mockResolvedValue(alreadyCompletedTodo);
+
+		await useCaseWithObserver.execute(updateData);
+
+		expect(eventPublisher.notifyCompleted).not.toHaveBeenCalled();
+	});
+
+	test('should NOT notify observers when isCompleted is false', async () => {
+		const eventPublisher: jest.Mocked<TodoSubject> = {
+			subscribe: jest.fn(),
+			unsubscribe: jest.fn(),
+			notifyCompleted: jest.fn().mockResolvedValue(undefined)
+		};
+		const useCaseWithObserver = new UpdateTodo(repository, eventPublisher);
+		const updateData = UpdateTodoDto.create({ id: 1, isCompleted: false });
+		const updatedTodo = new TodoEntity(1, 'Reopened Todo', false);
+
+		repository.update.mockResolvedValue(updatedTodo);
+
+		await useCaseWithObserver.execute(updateData);
+
+		expect(repository.getById).not.toHaveBeenCalled();
+		expect(eventPublisher.notifyCompleted).not.toHaveBeenCalled();
 	});
 });
